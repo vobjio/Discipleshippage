@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discipleship Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream: #f7f3ee;
+      --warm-white: #fdfaf7;
+      --brown-dark: #2c1f14;
+      --brown-mid: #6b4c35;
+      --brown-light: #c49a78;
+      --gold: #c8943a;
+      --gold-light: #e8c87a;
+      --sage: #7a8c6e;
+      --sage-light: #b8c9a8;
+      --rust: #a0522d;
+      --border: rgba(100,70,40,0.15);
+      --shadow: 0 4px 32px rgba(44,31,20,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--brown-dark);
+      min-height: 100vh;
+    }
+
+    /* ── LAYOUT ── */
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 260px; min-width: 260px;
+      background: var(--brown-dark);
+      display: flex; flex-direction: column;
+      padding: 0;
+      position: sticky; top: 0; height: 100vh;
+      overflow-y: auto;
+    }
+    .main { flex: 1; overflow-y: auto; }
+
+    /* ── SIDEBAR ── */
+    .sidebar-logo {
+      padding: 32px 28px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-logo h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.5px;
+      line-height: 1.2;
+    }
+    .sidebar-logo p {
+      font-size: 11px; color: rgba(255,255,255,0.4);
+      margin-top: 4px; letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .sidebar-nav { padding: 20px 0; flex: 1; }
+    .nav-label {
+      font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+      color: rgba(255,255,255,0.3); padding: 0 28px 8px;
+      font-weight: 500;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 28px; cursor: pointer;
+      color: rgba(255,255,255,0.6); font-size: 14px;
+      transition: all 0.2s; border-left: 3px solid transparent;
+    }
+    .nav-item:hover { color: var(--gold-light); background: rgba(255,255,255,0.04); }
+    .nav-item.active {
+      color: var(--gold-light); background: rgba(200,148,58,0.12);
+      border-left-color: var(--gold);
+    }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    /* ── HEADER ── */
+    .page-header {
+      background: var(--warm-white);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 40px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .page-header h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 30px; font-weight: 300; color: var(--brown-dark);
+    }
+    .page-header h2 em {
+      font-style: italic; color: var(--brown-mid);
+    }
+    .btn {
+      background: var(--gold); color: white;
+      border: none; border-radius: 8px;
+      padding: 10px 20px; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+      letter-spacing: 0.3px;
+    }
+    .btn:hover { background: var(--rust); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(160,82,45,0.3); }
+    .btn-outline {
+      background: transparent; color: var(--brown-mid);
+      border: 1.5px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--cream); border-color: var(--brown-light); color: var(--brown-dark); transform: none; box-shadow: none; }
+    .btn-sm { padding: 7px 14px; font-size: 12px; }
+    .btn-danger { background: #c0392b; }
+    .btn-danger:hover { background: #a93226; }
+
+    /* ── CONTENT ── */
+    .page-content { padding: 32px 40px; }
+
+    /* ── STATS CARDS ── */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--warm-white); border-radius: 12px;
+      border: 1px solid var(--border); padding: 20px 24px;
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .stat-card.gold::before { background: var(--gold); }
+    .stat-card.sage::before { background: var(--sage); }
+    .stat-card.rust::before { background: var(--rust); }
+    .stat-card.brown::before { background: var(--brown-mid); }
+    .stat-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 40px; font-weight: 300; color: var(--brown-dark);
+      line-height: 1;
+    }
+    .stat-label { font-size: 12px; color: var(--brown-mid); margin-top: 6px; letter-spacing: 0.5px; }
+
+    /* ── DISCIPLE CARDS ── */
+    .disciples-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .disciple-card {
+      background: var(--warm-white); border-radius: 14px;
+      border: 1px solid var(--border); overflow: hidden;
+      transition: all 0.25s; cursor: pointer;
+    }
+    .disciple-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--brown-light); }
+    .card-banner {
+      height: 6px;
+      background: linear-gradient(90deg, var(--gold), var(--brown-light));
+    }
+    .card-banner.sage { background: linear-gradient(90deg, var(--sage), var(--sage-light)); }
+    .card-banner.rust { background: linear-gradient(90deg, var(--rust), var(--brown-light)); }
+    .card-body { padding: 20px; }
+    .card-avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--brown-light));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; color: white; font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .card-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; font-weight: 600; color: var(--brown-dark);
+    }
+    .card-meta { font-size: 12px; color: var(--brown-mid); margin-top: 2px; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .tag {
+      font-size: 11px; padding: 3px 10px; border-radius: 20px;
+      background: var(--cream); color: var(--brown-mid);
+      border: 1px solid var(--border);
+    }
+    .tag.gold { background: rgba(200,148,58,0.12); color: var(--gold); border-color: rgba(200,148,58,0.3); }
+    .tag.sage { background: rgba(122,140,110,0.12); color: var(--sage); border-color: rgba(122,140,110,0.3); }
+    .card-footer {
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-footer-text { font-size: 12px; color: var(--brown-mid); }
+    .progress-bar {
+      height: 4px; background: var(--border); border-radius: 2px;
+      margin-top: 10px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 2px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      transition: width 0.5s ease;
+    }
+
+    /* ── SECTION TITLE ── */
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 400; color: var(--brown-dark);
+      margin-bottom: 16px;
+    }
+    .section-title span { color: var(--brown-light); font-style: italic; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(44,31,20,0.55);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; backdrop-filter: blur(4px);
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: var(--warm-white); border-radius: 16px;
+      width: 560px; max-width: 95vw; max-height: 90vh;
+      overflow-y: auto; box-shadow: 0 24px 80px rgba(44,31,20,0.25);
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-header {
+      padding: 28px 32px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px; font-weight: 400;
+    }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--cream); border: 1px solid var(--border);
+      cursor: pointer; font-size: 16px; display: flex;
+      align-items: center; justify-content: center;
+      color: var(--brown-mid); transition: all 0.2s;
+    }
+    .modal-close:hover { background: var(--border); }
+    .modal-body { padding: 24px 32px; }
+    .modal-footer {
+      padding: 16px 32px 28px;
+      display: flex; gap: 10px; justify-content: flex-end;
+    }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 18px; }
+    .form-label {
+      display: block; font-size: 12px; font-weight: 500;
+      color: var(--brown-mid); letter-spacing: 0.8px;
+      text-transform: uppercase; margin-bottom: 7px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 10px 14px; border-radius: 8px;
+      border: 1.5px solid var(--border); background: var(--cream);
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      color: var(--brown-dark); transition: border-color 0.2s;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--gold); background: var(--warm-white);
+    }
+    .form-textarea { resize: vertical; min-height: 90px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* ── DETAIL VIEW ── */
+    .detail-view { display: none; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--brown-mid); cursor: pointer; font-size: 13px;
+      margin-bottom: 24px; transition: color 0.2s;
+    }
+    .back-btn:hover { color: var(--brown-dark); }
+    .detail-hero {
+      background: var(--warm-white); border-radius: 14px;
+      border: 1px solid var(--border); padding: 28px;
+      margin-bottom: 24px;
+      display: flex; gap: 24px; align-items: flex-start;
+    }
+    .detail-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--brown-light));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 30px; color: white; font-weight: 600;
+      flex-shrink: 0;
+    }
+    .detail-info h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; font-weight: 600; color: var(--brown-dark);
+    }
+    .detail-info p { font-size: 13px; color: var(--brown-mid); margin-top: 4px; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 2px solid var(--border); }
+    .tab {
+      padding: 10px 20px; cursor: pointer; font-size: 13px;
+      color: var(--brown-mid); border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: all 0.2s; font-weight: 500;
+    }
+    .tab:hover { color: var(--brown-dark); }
+    .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* ── SESSIONS LIST ── */
+    .session-item {
+      background: var(--warm-white); border-radius: 10px;
+      border: 1px solid var(--border); padding: 16px 20px;
+      margin-bottom: 12px; display: flex; gap: 16px;
+      transition: box-shadow 0.2s;
+    }
+    .session-item:hover { box-shadow: var(--shadow); }
+    .session-date {
+      flex-shrink: 0; width: 52px; text-align: center;
+      background: var(--cream); border-radius: 8px; padding: 8px 4px;
+    }
+    .session-date .day {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px; font-weight: 600; color: var(--gold); line-height: 1;
+    }
+    .session-date .month { font-size: 10px; text-transform: uppercase; color: var(--brown-mid); letter-spacing: 1px; }
+    .session-content { flex: 1; }
+    .session-topic { font-weight: 500; font-size: 14px; color: var(--brown-dark); }
+    .session-notes { font-size: 13px; color: var(--brown-mid); margin-top: 4px; line-height: 1.5; }
+
+    /* ── GOALS ── */
+    .goal-item {
+      background: var(--warm-white); border-radius: 10px;
+      border: 1px solid var(--border); padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+    .goal-header { display: flex; align-items: center; justify-content: space-between; }
+    .goal-title { font-size: 14px; font-weight: 500; color: var(--brown-dark); }
+    .goal-badge {
+      font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500;
+    }
+    .goal-badge.en-progreso { background: rgba(200,148,58,0.15); color: var(--gold); }
+    .goal-badge.completado { background: rgba(122,140,110,0.15); color: var(--sage); }
+    .goal-badge.pendiente { background: rgba(100,70,40,0.08); color: var(--brown-mid); }
+
+    /* ── PRAYERS ── */
+    .prayer-item {
+      background: var(--warm-white); border-radius: 10px;
+      border-left: 4px solid var(--sage);
+      padding: 16px 20px; margin-bottom: 12px;
+    }
+    .prayer-text { font-size: 14px; color: var(--brown-dark); line-height: 1.6; font-style: italic; }
+    .prayer-date { font-size: 11px; color: var(--brown-mid); margin-top: 8px; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center; padding: 48px 24px;
+      color: var(--brown-light);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* ── PAGE VISIBILITY ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .page-header { padding: 20px; }
+      .page-content { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>Discipleship<br/>Tracker</h1>
+      <p>Seguimiento espiritual</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Menú</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="icon">🏠</span> Panel Principal
+      </div>
+      <div class="nav-item" onclick="showPage('disciples')">
+        <span class="icon">👥</span> Discípulos
+      </div>
+      <div class="nav-item" onclick="showPage('sessions')">
+        <span class="icon">📖</span> Reuniones
+      </div>
+      <div class="nav-item" onclick="showPage('goals')">
+        <span class="icon">🎯</span> Metas
+      </div>
+      <div class="nav-item" onclick="showPage('prayers')">
+        <span class="icon">🙏</span> Oración
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h2>Panel <em>Principal</em></h2>
+        <button class="btn" onclick="openModal('addDisciple')">+ Nuevo Discípulo</button>
+      </div>
+      <div class="page-content">
+        <div class="stats-grid">
+          <div class="stat-card gold">
+            <div class="stat-num" id="stat-disciples">0</div>
+            <div class="stat-label">Discípulos activos</div>
+          </div>
+          <div class="stat-card sage">
+            <div class="stat-num" id="stat-sessions">0</div>
+            <div class="stat-label">Reuniones este mes</div>
+          </div>
+          <div class="stat-card rust">
+            <div class="stat-num" id="stat-goals">0</div>
+            <div class="stat-label">Metas en progreso</div>
+          </div>
+          <div class="stat-card brown">
+            <div class="stat-num" id="stat-prayers">0</div>
+            <div class="stat-label">Peticiones de oración</div>
+          </div>
+        </div>
+
+        <div class="section-title">Tus discípulos <span>recientes</span></div>
+        <div class="disciples-grid" id="dashboard-disciples"></div>
+      </div>
+    </div>
+
+    <!-- DISCIPLES PAGE -->
+    <div id="page-disciples" class="page">
+      <div class="page-header">
+        <h2>Mis <em>Discípulos</em></h2>
+        <button class="btn" onclick="openModal('addDisciple')">+ Agregar</button>
+      </div>
+      <div class="page-content">
+        <div class="disciples-grid" id="all-disciples"></div>
+      </div>
+    </div>
+
+    <!-- DISCIPLE DETAIL PAGE -->
+    <div id="page-detail" class="page">
+      <div class="page-content">
+        <div class="back-btn" onclick="showPage('disciples')">← Volver a discípulos</div>
+        <div class="detail-hero">
+          <div class="detail-avatar" id="detail-avatar"></div>
+          <div class="detail-info">
+            <h2 id="detail-name"></h2>
+            <p id="detail-meta"></p>
+            <div class="card-tags" id="detail-tags"></div>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="editCurrentDisciple()">✏️ Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCurrentDisciple()">Eliminar</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab('sessions')">📖 Reuniones</div>
+          <div class="tab" onclick="switchTab('goals')">🎯 Metas</div>
+          <div class="tab" onclick="switchTab('prayers')">🙏 Oraciones</div>
+        </div>
+
+        <!-- Sessions Tab -->
+        <div id="tab-sessions">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+            <button class="btn btn-sm" onclick="openModal('addSession')">+ Registrar reunión</button>
+          </div>
+          <div id="disciple-sessions"></div>
+        </div>
+
+        <!-- Goals Tab -->
+        <div id="tab-goals" style="display:none;">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+            <button class="btn btn-sm" onclick="openModal('addGoal')">+ Nueva meta</button>
+          </div>
+          <div id="disciple-goals"></div>
+        </div>
+
+        <!-- Prayers Tab -->
+        <div id="tab-prayers" style="display:none;">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+            <button class="btn btn-sm" onclick="openModal('addPrayer')">+ Agregar oración</button>
+          </div>
+          <div id="disciple-prayers"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SESSIONS PAGE -->
+    <div id="page-sessions" class="page">
+      <div class="page-header">
+        <h2>Todas las <em>Reuniones</em></h2>
+        <button class="btn" onclick="openModal('addSession')">+ Registrar</button>
+      </div>
+      <div class="page-content">
+        <div id="all-sessions"></div>
+      </div>
+    </div>
+
+    <!-- GOALS PAGE -->
+    <div id="page-goals" class="page">
+      <div class="page-header">
+        <h2>Metas <em>Espirituales</em></h2>
+        <button class="btn" onclick="openModal('addGoal')">+ Nueva meta</button>
+      </div>
+      <div class="page-content">
+        <div id="all-goals"></div>
+      </div>
+    </div>
+
+    <!-- PRAYERS PAGE -->
+    <div id="page-prayers" class="page">
+      <div class="page-header">
+        <h2>Peticiones de <em>Oración</em></h2>
+        <button class="btn" onclick="openModal('addPrayer')">+ Agregar</button>
+      </div>
+      <div class="page-content">
+        <div id="all-prayers"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── MODALS ── -->
+
+<!-- Add Disciple -->
+<div id="modal-addDisciple" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event,'addDisciple')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nuevo Discípulo</h3>
+      <div class="modal-close" onclick="closeModal('addDisciple')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nombre completo *</label>
+          <input class="form-input" id="d-name" placeholder="Ej. María González" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono / Contacto</label>
+          <input class="form-input" id="d-contact" placeholder="Ej. +1 809 000 0000" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Inicio del discipulado</label>
+          <input type="date" class="form-input" id="d-startdate" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Etapa espiritual</label>
+          <select class="form-select" id="d-stage">
+            <option value="Nuevo creyente">Nuevo creyente</option>
+            <option value="En crecimiento">En crecimiento</option>
+            <option value="Maduro">Maduro</option>
+            <option value="Líder en formación">Líder en formación</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas iniciales</label>
+        <textarea class="form-textarea" id="d-notes" placeholder="Contexto, trasfondo, necesidades..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addDisciple')">Cancelar</button>
+      <button class="btn" onclick="saveDisciple()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Session -->
+<div id="modal-addSession" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event,'addSession')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Registrar Reunión</h3>
+      <div class="modal-close" onclick="closeModal('addSession')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Discípulo</label>
+          <select class="form-select" id="s-disciple"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha</label>
+          <input type="date" class="form-input" id="s-date" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tema tratado *</label>
+        <input class="form-input" id="s-topic" placeholder="Ej. Oración, Fe, Evangelismo..." />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas de la reunión</label>
+        <textarea class="form-textarea" id="s-notes" placeholder="¿Qué aprendieron? ¿Qué compromisos se hicieron?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addSession')">Cancelar</button>
+      <button class="btn" onclick="saveSession()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Goal -->
+<div id="modal-addGoal" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event,'addGoal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nueva Meta Espiritual</h3>
+      <div class="modal-close" onclick="closeModal('addGoal')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Discípulo</label>
+        <select class="form-select" id="g-disciple"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Meta *</label>
+        <input class="form-input" id="g-title" placeholder="Ej. Leer la Biblia completa, bautizarse..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select class="form-select" id="g-status">
+            <option value="pendiente">Pendiente</option>
+            <option value="en-progreso">En progreso</option>
+            <option value="completado">Completado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha límite</label>
+          <input type="date" class="form-input" id="g-due" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <textarea class="form-textarea" id="g-desc" placeholder="Detalles de la meta..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addGoal')">Cancelar</button>
+      <button class="btn" onclick="saveGoal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Prayer -->
+<div id="modal-addPrayer" class="modal-overlay" style="display:none;" onclick="closeModalOutside(event,'addPrayer')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Petición de Oración</h3>
+      <div class="modal-close" onclick="closeModal('addPrayer')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Discípulo</label>
+        <select class="form-select" id="p-disciple"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Petición *</label>
+        <textarea class="form-textarea" id="p-text" placeholder="Escribe la petición de oración..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addPrayer')">Cancelar</button>
+      <button class="btn" onclick="savePrayer()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA STORE ──
+let data = JSON.parse(localStorage.getItem('discipleship') || 'null') || {
+  disciples: [],
+  sessions: [],
+  goals: [],
+  prayers: []
+};
+let currentDiscipleId = null;
+let currentTab = 'sessions';
+
+function save() {
+  localStorage.setItem('discipleship', JSON.stringify(data));
+}
+
+function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ── NAVIGATION ──
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const nav = document.querySelector(`.nav-item[onclick*="${page}"]`);
+  if (nav) nav.classList.add('active');
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'disciples') renderDisciplesList();
+  if (page === 'sessions') renderAllSessions();
+  if (page === 'goals') renderAllGoals();
+  if (page === 'prayers') renderAllPrayers();
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const now = new Date();
+  const monthSessions = data.sessions.filter(s => {
+    const d = new Date(s.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+  document.getElementById('stat-disciples').textContent = data.disciples.length;
+  document.getElementById('stat-sessions').textContent = monthSessions.length;
+  document.getElementById('stat-goals').textContent = data.goals.filter(g => g.status === 'en-progreso').length;
+  document.getElementById('stat-prayers').textContent = data.prayers.length;
+
+  const recent = data.disciples.slice(-6);
+  const el = document.getElementById('dashboard-disciples');
+  el.innerHTML = recent.length ? recent.map(d => discipleCardHTML(d)).join('') : emptyState('Aún no tienes discípulos. ¡Agrega el primero!');
+}
+
+// ── DISCIPLES ──
+function renderDisciplesList() {
+  const el = document.getElementById('all-disciples');
+  el.innerHTML = data.disciples.length
+    ? data.disciples.map(d => discipleCardHTML(d)).join('')
+    : emptyState('No hay discípulos. Agrega uno con el botón de arriba.');
+}
+
+function discipleCardHTML(d) {
+  const colors = ['', 'sage', 'rust'];
+  const color = colors[d.name.charCodeAt(0) % 3];
+  const sessions = data.sessions.filter(s => s.discipleId === d.id).length;
+  const goals = data.goals.filter(g => g.discipleId === d.id);
+  const done = goals.filter(g => g.status === 'completado').length;
+  const pct = goals.length ? Math.round((done / goals.length) * 100) : 0;
+  const initials = d.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+
+  return `<div class="disciple-card" onclick="openDisciple('${d.id}')">
+    <div class="card-banner ${color}"></div>
+    <div class="card-body">
+      <div class="card-avatar">${initials}</div>
+      <div class="card-name">${d.name}</div>
+      <div class="card-meta">${d.stage || ''} ${d.startDate ? '· Desde ' + formatDate(d.startDate) : ''}</div>
+      <div class="card-tags">
+        <span class="tag gold">${sessions} reunión${sessions !== 1 ? 'es' : ''}</span>
+        <span class="tag sage">${goals.length} meta${goals.length !== 1 ? 's' : ''}</span>
+      </div>
+      ${goals.length ? `<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
+    </div>
+    <div class="card-footer">
+      <span class="card-footer-text">${d.contact || 'Sin contacto'}</span>
+    </div>
+  </div>`;
+}
+
+function openDisciple(id) {
+  currentDiscipleId = id;
+  const d = data.disciples.find(x => x.id === id);
+  if (!d) return;
+  const initials = d.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  document.getElementById('detail-avatar').textContent = initials;
+  document.getElementById('detail-name').textContent = d.name;
+  document.getElementById('detail-meta').textContent = [d.stage, d.contact, d.startDate ? 'Inicio: ' + formatDate(d.startDate) : ''].filter(Boolean).join(' · ');
+  document.getElementById('detail-tags').innerHTML = '';
+  switchTab('sessions');
+  showPage('detail');
+  document.querySelector('#page-detail .back-btn').onclick = () => showPage('disciples');
+}
+
+function editCurrentDisciple() {
+  const d = data.disciples.find(x => x.id === currentDiscipleId);
+  if (!d) return;
+  document.getElementById('d-name').value = d.name;
+  document.getElementById('d-contact').value = d.contact || '';
+  document.getElementById('d-startdate').value = d.startDate || '';
+  document.getElementById('d-stage').value = d.stage || 'Nuevo creyente';
+  document.getElementById('d-notes').value = d.notes || '';
+  openModal('addDisciple');
+  // change save to update
+  const btn = document.querySelector('#modal-addDisciple .btn:not(.btn-outline)');
+  btn.textContent = 'Actualizar';
+  btn.onclick = () => updateDisciple(d.id);
+}
+
+function updateDisciple(id) {
+  const idx = data.disciples.findIndex(x => x.id === id);
+  data.disciples[idx] = {
+    ...data.disciples[idx],
+    name: document.getElementById('d-name').value.trim(),
+    contact: document.getElementById('d-contact').value.trim(),
+    startDate: document.getElementById('d-startdate').value,
+    stage: document.getElementById('d-stage').value,
+    notes: document.getElementById('d-notes').value.trim(),
+  };
+  save();
+  closeModal('addDisciple');
+  openDisciple(id);
+  resetSaveBtn();
+}
+
+function deleteCurrentDisciple() {
+  if (!confirm('¿Eliminar este discípulo y todos sus registros?')) return;
+  data.disciples = data.disciples.filter(x => x.id !== currentDiscipleId);
+  data.sessions = data.sessions.filter(x => x.discipleId !== currentDiscipleId);
+  data.goals = data.goals.filter(x => x.discipleId !== currentDiscipleId);
+  data.prayers = data.prayers.filter(x => x.discipleId !== currentDiscipleId);
+  save();
+  showPage('disciples');
+}
+
+function resetSaveBtn() {
+  const btn = document.querySelector('#modal-addDisciple .btn:not(.btn-outline)');
+  btn.textContent = 'Guardar';
+  btn.onclick = saveDisciple;
+}
+
+// ── TABS ──
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['sessions','goals','prayers'][i] === tab);
+  });
+  document.getElementById('tab-sessions').style.display = tab === 'sessions' ? '' : 'none';
+  document.getElementById('tab-goals').style.display = tab === 'goals' ? '' : 'none';
+  document.getElementById('tab-prayers').style.display = tab === 'prayers' ? '' : 'none';
+  if (tab === 'sessions') renderDiscipleSessions();
+  if (tab === 'goals') renderDiscipleGoals();
+  if (tab === 'prayers') renderDisciplePrayers();
+}
+
+// ── SESSIONS ──
+function renderDiscipleSessions() {
+  const items = data.sessions.filter(s => s.discipleId === currentDiscipleId)
+    .sort((a,b) => new Date(b.date) - new Date(a.date));
+  document.getElementById('disciple-sessions').innerHTML = items.length
+    ? items.map(s => sessionHTML(s)).join('')
+    : emptyState('No hay reuniones registradas aún.');
+}
+
+function renderAllSessions() {
+  const items = [...data.sessions].sort((a,b) => new Date(b.date) - new Date(a.date));
+  document.getElementById('all-sessions').innerHTML = items.length
+    ? items.map(s => {
+        const d = data.disciples.find(x => x.id === s.discipleId);
+        return sessionHTML(s, d ? d.name : 'Desconocido');
+      }).join('')
+    : emptyState('No hay reuniones registradas.');
+}
+
+function sessionHTML(s, discipleName) {
+  const date = new Date(s.date + 'T12:00:00');
+  const day = date.getDate();
+  const month = date.toLocaleString('es', {month:'short'});
+  return `<div class="session-item">
+    <div class="session-date">
+      <div class="day">${day}</div>
+      <div class="month">${month}</div>
+    </div>
+    <div class="session-content">
+      <div class="session-topic">${s.topic}${discipleName ? ` <span style="color:var(--brown-light);font-weight:300">· ${discipleName}</span>` : ''}</div>
+      ${s.notes ? `<div class="session-notes">${s.notes}</div>` : ''}
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="deleteSession('${s.id}')">✕</button>
+  </div>`;
+}
+
+// ── GOALS ──
+function renderDiscipleGoals() {
+  const items = data.goals.filter(g => g.discipleId === currentDiscipleId);
+  document.getElementById('disciple-goals').innerHTML = items.length
+    ? items.map(g => goalHTML(g)).join('')
+    : emptyState('No hay metas registradas.');
+}
+
+function renderAllGoals() {
+  const items = data.goals;
+  document.getElementById('all-goals').innerHTML = items.length
+    ? items.map(g => {
+        const d = data.disciples.find(x => x.id === g.discipleId);
+        return goalHTML(g, d ? d.name : '');
+      }).join('')
+    : emptyState('No hay metas registradas.');
+}
+
+function goalHTML(g, discipleName) {
+  const statusLabel = { 'pendiente': 'Pendiente', 'en-progreso': 'En progreso', 'completado': 'Completado' };
+  return `<div class="goal-item">
+    <div class="goal-header">
+      <div class="goal-title">${g.title}${discipleName ? ` <span style="color:var(--brown-light);font-weight:300;font-size:12px">— ${discipleName}</span>` : ''}</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="goal-badge ${g.status}">${statusLabel[g.status]}</span>
+        <select onchange="updateGoalStatus('${g.id}', this.value)" style="font-size:11px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--cream);color:var(--brown-mid);cursor:pointer;">
+          <option value="pendiente" ${g.status==='pendiente'?'selected':''}>Pendiente</option>
+          <option value="en-progreso" ${g.status==='en-progreso'?'selected':''}>En progreso</option>
+          <option value="completado" ${g.status==='completado'?'selected':''}>Completado</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="deleteGoal('${g.id}')">✕</button>
+      </div>
+    </div>
+    ${g.description ? `<div style="font-size:13px;color:var(--brown-mid);margin-top:8px;">${g.description}</div>` : ''}
+    ${g.due ? `<div style="font-size:11px;color:var(--brown-light);margin-top:6px;">📅 Límite: ${formatDate(g.due)}</div>` : ''}
+  </div>`;
+}
+
+// ── PRAYERS ──
+function renderDisciplePrayers() {
+  const items = data.prayers.filter(p => p.discipleId === currentDiscipleId)
+    .sort((a,b) => b.createdAt - a.createdAt);
+  document.getElementById('disciple-prayers').innerHTML = items.length
+    ? items.map(p => prayerHTML(p)).join('')
+    : emptyState('No hay peticiones de oración.');
+}
+
+function renderAllPrayers() {
+  const items = [...data.prayers].sort((a,b) => b.createdAt - a.createdAt);
+  document.getElementById('all-prayers').innerHTML = items.length
+    ? items.map(p => {
+        const d = data.disciples.find(x => x.id === p.discipleId);
+        return prayerHTML(p, d ? d.name : '');
+      }).join('')
+    : emptyState('No hay peticiones de oración.');
+}
+
+function prayerHTML(p, discipleName) {
+  return `<div class="prayer-item">
+    <div class="prayer-text">"${p.text}"</div>
+    <div class="prayer-date">${discipleName ? `${discipleName} · ` : ''}${new Date(p.createdAt).toLocaleDateString('es')}</div>
+    <button class="btn btn-outline btn-sm" onclick="deletePrayer('${p.id}')" style="margin-top:8px;">✕ Eliminar</button>
+  </div>`;
+}
+
+// ── SAVE FUNCTIONS ──
+function saveDisciple() {
+  const name = document.getElementById('d-name').value.trim();
+  if (!name) return alert('El nombre es obligatorio.');
+  data.disciples.push({
+    id: id(), name,
+    contact: document.getElementById('d-contact').value.trim(),
+    startDate: document.getElementById('d-startdate').value,
+    stage: document.getElementById('d-stage').value,
+    notes: document.getElementById('d-notes').value.trim(),
+  });
+  save(); closeModal('addDisciple');
+  renderDashboard(); renderDisciplesList();
+}
+
+function saveSession() {
+  const topic = document.getElementById('s-topic').value.trim();
+  const discipleId = document.getElementById('s-disciple').value;
+  const date = document.getElementById('s-date').value || new Date().toISOString().slice(0,10);
+  if (!topic) return alert('El tema es obligatorio.');
+  data.sessions.push({
+    id: id(), discipleId, date, topic,
+    notes: document.getElementById('s-notes').value.trim(),
+  });
+  save(); closeModal('addSession');
+  if (currentDiscipleId) renderDiscipleSessions();
+  renderAllSessions();
+}
+
+function saveGoal() {
+  const title = document.getElementById('g-title').value.trim();
+  const discipleId = document.getElementById('g-disciple').value;
+  if (!title) return alert('La meta es obligatoria.');
+  data.goals.push({
+    id: id(), discipleId, title,
+    status: document.getElementById('g-status').value,
+    due: document.getElementById('g-due').value,
+    description: document.getElementById('g-desc').value.trim(),
+  });
+  save(); closeModal('addGoal');
+  if (currentDiscipleId) renderDiscipleGoals();
+  renderAllGoals();
+}
+
+function savePrayer() {
+  const text = document.getElementById('p-text').value.trim();
+  const discipleId = document.getElementById('p-disciple').value;
+  if (!text) return alert('La petición es obligatoria.');
+  data.prayers.push({ id: id(), discipleId, text, createdAt: Date.now() });
+  save(); closeModal('addPrayer');
+  if (currentDiscipleId) renderDisciplePrayers();
+  renderAllPrayers();
+}
+
+// ── DELETE ──
+function deleteSession(id) {
+  if (!confirm('¿Eliminar esta reunión?')) return;
+  data.sessions = data.sessions.filter(s => s.id !== id);
+  save(); renderDiscipleSessions(); renderAllSessions();
+}
+function deleteGoal(id) {
+  if (!confirm('¿Eliminar esta meta?')) return;
+  data.goals = data.goals.filter(g => g.id !== id);
+  save(); renderDiscipleGoals(); renderAllGoals();
+}
+function deletePrayer(id) {
+  if (!confirm('¿Eliminar esta petición?')) return;
+  data.prayers = data.prayers.filter(p => p.id !== id);
+  save(); renderDisciplePrayers(); renderAllPrayers();
+}
+function updateGoalStatus(id, status) {
+  const g = data.goals.find(x => x.id === id);
+  if (g) { g.status = status; save(); }
+  if (currentTab === 'goals') renderDiscipleGoals();
+  renderAllGoals();
+}
+
+// ── MODALS ──
+function openModal(name) {
+  const el = document.getElementById('modal-' + name);
+  el.style.display = 'flex';
+  // populate disciple selects
+  const selects = el.querySelectorAll('select[id$="-disciple"]');
+  selects.forEach(sel => {
+    const current = currentDiscipleId;
+    sel.innerHTML = data.disciples.map(d =>
+      `<option value="${d.id}" ${d.id === current ? 'selected' : ''}>${d.name}</option>`
+    ).join('') || '<option value="">Sin discípulos</option>';
+  });
+  // default date
+  const dateInput = el.querySelector('input[type="date"]');
+  if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0,10);
+}
+function closeModal(name) {
+  document.getElementById('modal-' + name).style.display = 'none';
+  document.getElementById('modal-' + name).querySelectorAll('input, textarea').forEach(i => i.value = '');
+}
+function closeModalOutside(e, name) {
+  if (e.target === document.getElementById('modal-' + name)) closeModal(name);
+}
+
+// ── HELPERS ──
+function formatDate(str) {
+  if (!str) return '';
+  const d = new Date(str + 'T12:00:00');
+  return d.toLocaleDateString('es', {day:'numeric', month:'short', year:'numeric'});
+}
+function emptyState(msg) {
+  return `<div class="empty-state"><div class="icon">✦</div><p>${msg}</p></div>`;
+}
+
+// ── INIT ──
+renderDashboard();
+</script>
+</body>
+</html>
